@@ -27,6 +27,7 @@ import {
   deleteTransactionDb,
   findOrCreateExpenseItemDb,
   insertTransactionDb,
+  loadDemoDataDb,
   loadFullSnapshot,
   saveAccountsOrderDb,
   savePreferencesDb,
@@ -46,6 +47,7 @@ import { formatPhp, makeId } from '../utils/format';
 export type ActiveModal =
   | { kind: 'none' }
   | { kind: 'money_breakdown' }
+  | { kind: 'all_wallets' }
   | { kind: 'wallet'; accountId: string }
   | { kind: 'edit_tx'; txId: string }
   | { kind: 'pay_bill'; billId: string }
@@ -170,6 +172,7 @@ interface BadyetContextValue {
   }) => Promise<void>;
   removeStash: (stashId: string) => Promise<void>;
   clearSampleData: () => Promise<void>;
+  loadDemoData: () => Promise<void>;
   testNotificationNow: () => Promise<void>;
 }
 
@@ -735,7 +738,13 @@ export const BadyetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const clearSampleData = useCallback(async () => {
     await clearSampleDataDb();
     await reloadAll();
-    showBanner('Cleared sample data — ready for a fresh start', 'info');
+    showBanner('Reset to clean slate — all wallets set to ₱0', 'info');
+  }, [reloadAll, showBanner]);
+
+  const loadDemoData = useCallback(async () => {
+    await loadDemoDataDb();
+    await reloadAll();
+    showBanner('Loaded sample preview data', 'info');
   }, [reloadAll, showBanner]);
 
   const testNotificationNow = useCallback(async () => {
@@ -790,6 +799,7 @@ export const BadyetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     createStash,
     removeStash,
     clearSampleData,
+    loadDemoData,
     testNotificationNow,
   };
 

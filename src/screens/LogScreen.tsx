@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { AlertTriangle, Check, Delete, RotateCcw } from 'lucide-react-native';
+import { AlertTriangle, Check, ChevronDown, ChevronUp, Delete, RotateCcw } from 'lucide-react-native';
 import { useBadyet } from '../context/BadyetContext';
 import { TransactionType } from '../types/models';
 import { FONTS } from '../theme/theme';
@@ -27,17 +27,18 @@ export const LogScreen: React.FC = () => {
   } = useBadyet();
 
   const [mode, setMode] = useState<TransactionType>(logPreselect.mode || 'expense');
-  const [calcExpr, setCalcExpr] = useState('150');
+  const [calcExpr, setCalcExpr] = useState('0');
   const [expInput, setExpInput] = useState('Food');
   const [accountId, setAccountId] = useState(logPreselect.accountId || accounts[0]?.id || 'gcash');
   const [toAccountId, setToAccountId] = useState(accounts[1]?.id || accounts[0]?.id || 'maribank');
-  const [feeStr, setFeeStr] = useState('15');
+  const [feeStr, setFeeStr] = useState('0');
   const [note, setNote] = useState('');
   const [tagStr, setTagStr] = useState('');
   const [whenDay, setWhenDay] = useState<'today' | 'yesterday'>('today');
   const [splitOn, setSplitOn] = useState(false);
   const [abonoWho, setAbonoWho] = useState('');
   const [abonoAmtStr, setAbonoAmtStr] = useState('');
+  const [showExtras, setShowExtras] = useState(false);
 
   useEffect(() => {
     setMode(logPreselect.mode || 'expense');
@@ -95,7 +96,8 @@ export const LogScreen: React.FC = () => {
     srcAcc &&
     srcAcc.kind !== 'credit_card' &&
     (mode === 'expense' || mode === 'transfer' || mode === 'paycard') &&
-    amtCentavos + feeCentavos > srcAcc.balanceCentavos;
+    amtCentavos + feeCentavos > srcAcc.balanceCentavos &&
+    amtCentavos > 0;
 
   let impactText = '';
   if (srcAcc) {
@@ -121,7 +123,7 @@ export const LogScreen: React.FC = () => {
   const pressCalc = (k: string) => {
     Haptics.selectionAsync().catch(() => {});
     if (k === 'del') {
-      setCalcExpr((prev) => prev.slice(0, -1));
+      setCalcExpr((prev) => (prev.length <= 1 ? '0' : prev.slice(0, -1)));
     } else if (k === '=') {
       setCalcExpr(String(evalCalcExpression(calcExpr)));
     } else if (k === '÷') {
@@ -129,7 +131,7 @@ export const LogScreen: React.FC = () => {
     } else if (k === '×') {
       setCalcExpr((prev) => `${prev}*`);
     } else {
-      setCalcExpr((prev) => `${prev}${k}`);
+      setCalcExpr((prev) => (prev === '0' && k !== '.' && k !== '+' && k !== '-' ? k : `${prev}${k}`));
     }
   };
 
@@ -182,12 +184,13 @@ export const LogScreen: React.FC = () => {
           : null,
     });
 
-    setCalcExpr('100');
+    setCalcExpr('0');
     setNote('');
     setTagStr('');
     setSplitOn(false);
     setAbonoWho('');
     setAbonoAmtStr('');
+    setShowExtras(false);
     setActiveTab('home');
   };
 
@@ -200,6 +203,7 @@ export const LogScreen: React.FC = () => {
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
+      {/* Compact Header with Mode Bar */}
       <LinearGradient
         colors={[theme.heroTop, theme.heroMid, theme.heroGlow]}
         start={{ x: 0.15, y: 0 }}
@@ -207,10 +211,7 @@ export const LogScreen: React.FC = () => {
         style={[styles.hero, { paddingTop: insets.top + 10 }]}
       >
         <View style={styles.heroRow}>
-          <View>
-            <Text style={styles.heroTitle}>Add Entry</Text>
-            <Text style={styles.heroSub}>Built-in calculator &amp; instant balance check</Text>
-          </View>
+          <Text style={styles.heroTitle}>Add Entry</Text>
           <View style={styles.dayRow}>
             {(['today', 'yesterday'] as const).map((d) => {
               const active = whenDay === d;
@@ -221,18 +222,15 @@ export const LogScreen: React.FC = () => {
                   style={[styles.dayPill, active && styles.dayPillActive]}
                 >
                   <Text style={[styles.dayPillText, active && styles.dayPillTextActive]}>
-                    {d === 'today' ? 'Today' : 'Yest'}
+                    {d === 'today' ? 'Today' : 'Yesterday'}
                   </Text>
                 </Pressable>
               );
             })}
           </View>
         </View>
-      </LinearGradient>
 
-      <View style={styles.body}>
-        {/* Mode Switcher */}
-        <View style={[styles.modeBar, { backgroundColor: theme.surfaceAlt }]}>
+        <View style={styles.modeBar}>
           {(
             [
               { id: 'expense', label: 'Expense' },
@@ -249,40 +247,30 @@ export const LogScreen: React.FC = () => {
                   Haptics.selectionAsync().catch(() => {});
                   setMode(tab.id);
                 }}
-                style={[
-                  styles.modePill,
-                  active && { backgroundColor: theme.surface },
-                ]}
+                style={[styles.modePill, active && styles.modePillActive]}
               >
-                <Text
-                  style={[
-                    styles.modeText,
-                    { color: active ? theme.primary : theme.muted },
-                  ]}
-                >
+                <Text style={[styles.modeText, active && styles.modeTextActive]}>
                   {tab.label}
                 </Text>
               </Pressable>
             );
           })}
         </View>
+      </LinearGradient>
 
-        {/* Built-In Fintech Calculator */}
+      <View style={styles.body}>
+        {/* Calculator Stage */}
         <View
           style={[
             styles.card,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.border,
-              borderRadius: theme.cardRadius,
-            },
+            { backgroundColor: theme.surface, borderColor: theme.border, borderRadius: theme.cardRadius },
           ]}
         >
           <View style={styles.calcHeader}>
             <Text style={[styles.calcExpr, { color: theme.muted }]} numberOfLines={1}>
-              {calcExpr || '0'}
+              {calcExpr !== '0' ? calcExpr : 'Enter amount'}
             </Text>
-            <Pressable onPress={() => setCalcExpr('')}>
+            <Pressable onPress={() => setCalcExpr('0')}>
               <Text style={[styles.clearLink, { color: theme.primary }]}>Clear</Text>
             </Pressable>
           </View>
@@ -317,13 +305,7 @@ export const LogScreen: React.FC = () => {
                     <Text
                       style={[
                         styles.calcKeyText,
-                        {
-                          color: isEq
-                            ? theme.primaryOn
-                            : isOp
-                            ? theme.primary
-                            : theme.text,
-                        },
+                        { color: isEq ? theme.primaryOn : isOp ? theme.primary : theme.text },
                       ]}
                     >
                       {k}
@@ -353,56 +335,22 @@ export const LogScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* Details Card */}
+        {/* Streamlined Category + Wallet Selection */}
         <View
           style={[
             styles.card,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.border,
-              borderRadius: theme.cardRadius,
-              gap: 13,
-            },
+            { backgroundColor: theme.surface, borderColor: theme.border, borderRadius: theme.cardRadius, gap: 13 },
           ]}
         >
           {mode === 'expense' ? (
             <View>
               <View style={styles.fieldHead}>
-                <Text style={[styles.fieldLabel, { color: theme.textSec }]}>
-                  What did you spend on?
-                </Text>
+                <Text style={[styles.fieldLabel, { color: theme.textSec }]}>Category</Text>
                 <Pressable onPress={() => openModal({ kind: 'icon_creator', target: 'expense' })}>
-                  <Text style={[styles.fieldAction, { color: theme.primary }]}>+ New Icon</Text>
+                  <Text style={[styles.fieldAction, { color: theme.primary }]}>+ New</Text>
                 </Pressable>
               </View>
-              <TextInput
-                value={expInput}
-                onChangeText={setExpInput}
-                placeholder="Food, Fare, Rent..."
-                placeholderTextColor={theme.placeholder}
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: theme.surfaceAlt,
-                    borderColor: theme.border,
-                    color: theme.text,
-                  },
-                ]}
-              />
-              {matchedExpense ? (
-                <View style={styles.matchRow}>
-                  <Check size={13} color={theme.accent} strokeWidth={2.8} />
-                  <Text style={[styles.matchText, { color: theme.accent }]}>
-                    Grouped with {matchedExpense.name} ({matchedExpense.usageCount} entries)
-                  </Text>
-                </View>
-              ) : expInput.trim().length > 0 ? (
-                <Text style={[styles.matchText, { color: theme.primary, marginTop: 6 }]}>
-                  + Will create new category "{expInput.trim()}"
-                </Text>
-              ) : null}
-
-              <View style={styles.chipsWrap}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hChips}>
                 {sortedExpenses.map((e) => {
                   const active = matchedExpense?.id === e.id;
                   return (
@@ -412,33 +360,40 @@ export const LogScreen: React.FC = () => {
                       style={[
                         styles.chip,
                         {
-                          backgroundColor: active ? theme.primarySoft : theme.surface,
+                          backgroundColor: active ? theme.primarySoft : theme.surfaceAlt,
                           borderColor: active ? theme.primary : theme.border,
                         },
                       ]}
                     >
-                      <ItemBadge
-                        iconKind={e.iconKind}
-                        iconVal={e.iconVal}
-                        colorHex={e.colorHex}
-                        size={18}
-                      />
-                      <Text
-                        style={[
-                          styles.chipText,
-                          { color: active ? theme.primary : theme.text },
-                        ]}
-                      >
+                      <ItemBadge iconKind={e.iconKind} iconVal={e.iconVal} colorHex={e.colorHex} size={18} />
+                      <Text style={[styles.chipText, { color: active ? theme.primary : theme.text }]}>
                         {e.name}
                       </Text>
                     </Pressable>
                   );
                 })}
-              </View>
+              </ScrollView>
+              <TextInput
+                value={expInput}
+                onChangeText={setExpInput}
+                placeholder="Or type custom expense name..."
+                placeholderTextColor={theme.placeholder}
+                style={[
+                  styles.input,
+                  { marginTop: 8, backgroundColor: theme.surfaceAlt, borderColor: theme.border, color: theme.text },
+                ]}
+              />
+              {matchedExpense && matchedExpense.usageCount > 0 ? (
+                <View style={styles.matchRow}>
+                  <Check size={12} color={theme.accent} strokeWidth={2.8} />
+                  <Text style={[styles.matchText, { color: theme.accent }]}>
+                    Grouped with {matchedExpense.name} ({matchedExpense.usageCount} prior)
+                  </Text>
+                </View>
+              ) : null}
             </View>
           ) : null}
 
-          {/* Wallet Picker */}
           <View>
             <Text style={[styles.fieldLabel, { color: theme.textSec, marginBottom: 7 }]}>
               {mode === 'topup'
@@ -447,9 +402,9 @@ export const LogScreen: React.FC = () => {
                 ? 'Transfer From'
                 : mode === 'paycard'
                 ? 'Pay Using Wallet'
-                : 'Paid With Wallet'}
+                : 'Wallet'}
             </Text>
-            <View style={styles.chipsWrap}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hChips}>
               {(mode === 'expense' ? accounts : liquidAccounts).map((a) => {
                 const active = srcAcc?.id === a.id;
                 return (
@@ -459,24 +414,19 @@ export const LogScreen: React.FC = () => {
                     style={[
                       styles.chip,
                       {
-                        backgroundColor: active ? theme.primarySoft : theme.surface,
+                        backgroundColor: active ? theme.primarySoft : theme.surfaceAlt,
                         borderColor: active ? theme.primary : theme.border,
                       },
                     ]}
                   >
-                    <ItemBadge
-                      iconKind={a.iconKind}
-                      iconVal={a.iconVal}
-                      colorHex={a.colorHex}
-                      size={18}
-                    />
+                    <ItemBadge iconKind={a.iconKind} iconVal={a.iconVal} colorHex={a.colorHex} size={18} />
                     <Text style={[styles.chipText, { color: active ? theme.primary : theme.text }]}>
                       {a.name}
                     </Text>
                   </Pressable>
                 );
               })}
-            </View>
+            </ScrollView>
           </View>
 
           {mode === 'transfer' ? (
@@ -485,7 +435,7 @@ export const LogScreen: React.FC = () => {
                 <Text style={[styles.fieldLabel, { color: theme.textSec, marginBottom: 7 }]}>
                   Transfer To
                 </Text>
-                <View style={styles.chipsWrap}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hChips}>
                   {liquidAccounts
                     .filter((a) => a.id !== srcAcc?.id)
                     .map((a) => {
@@ -497,28 +447,23 @@ export const LogScreen: React.FC = () => {
                           style={[
                             styles.chip,
                             {
-                              backgroundColor: active ? theme.primarySoft : theme.surface,
+                              backgroundColor: active ? theme.primarySoft : theme.surfaceAlt,
                               borderColor: active ? theme.primary : theme.border,
                             },
                           ]}
                         >
-                          <ItemBadge
-                            iconKind={a.iconKind}
-                            iconVal={a.iconVal}
-                            colorHex={a.colorHex}
-                            size={18}
-                          />
+                          <ItemBadge iconKind={a.iconKind} iconVal={a.iconVal} colorHex={a.colorHex} size={18} />
                           <Text style={[styles.chipText, { color: active ? theme.primary : theme.text }]}>
                             {a.name}
                           </Text>
                         </Pressable>
                       );
                     })}
-                </View>
+                </ScrollView>
               </View>
               <View>
                 <Text style={[styles.fieldLabel, { color: theme.textSec, marginBottom: 6 }]}>
-                  InstaPay / Convenience Fee (₱)
+                  Transfer Fee (₱ — optional)
                 </Text>
                 <TextInput
                   value={feeStr}
@@ -526,120 +471,118 @@ export const LogScreen: React.FC = () => {
                   keyboardType="decimal-pad"
                   placeholder="0"
                   placeholderTextColor={theme.placeholder}
-                  style={[
-                    styles.input,
-                    { backgroundColor: theme.surfaceAlt, borderColor: theme.border, color: theme.text },
-                  ]}
+                  style={[styles.input, { backgroundColor: theme.surfaceAlt, borderColor: theme.border, color: theme.text }]}
                 />
               </View>
             </>
           ) : null}
 
-          {mode === 'expense' ? (
-            <View style={{ gap: 8 }}>
-              <View style={[styles.splitToggleRow, { backgroundColor: theme.surfaceAlt }]}>
-                <Text style={[styles.splitToggleText, { color: theme.text }]}>
-                  Split / For Reimbursement (Abono)
-                </Text>
-                <ToggleSwitch value={splitOn} onValueChange={setSplitOn} theme={theme} />
+          {/* Progressive Disclosure Accordion for Optional Note, #Tags & Split */}
+          <Pressable
+            onPress={() => setShowExtras((s) => !s)}
+            style={[styles.extrasToggle, { backgroundColor: theme.surfaceAlt }]}
+          >
+            <Text style={[styles.extrasToggleText, { color: theme.textSec }]}>
+              {note || tagStr || splitOn
+                ? 'Details added (tap to edit)'
+                : 'Add note, #tags, or split (optional)'}
+            </Text>
+            {showExtras ? (
+              <ChevronUp size={16} color={theme.muted} />
+            ) : (
+              <ChevronDown size={16} color={theme.muted} />
+            )}
+          </Pressable>
+
+          {showExtras ? (
+            <View style={{ gap: 10 }}>
+              <View style={styles.twoCol}>
+                <TextInput
+                  value={note}
+                  onChangeText={setNote}
+                  placeholder="Note (e.g. Jollibee)"
+                  placeholderTextColor={theme.placeholder}
+                  style={[
+                    styles.input,
+                    { flex: 1.3, backgroundColor: theme.surfaceAlt, borderColor: theme.border, color: theme.text },
+                  ]}
+                />
+                <TextInput
+                  value={tagStr}
+                  onChangeText={setTagStr}
+                  placeholder="#tag"
+                  placeholderTextColor={theme.placeholder}
+                  style={[
+                    styles.input,
+                    { flex: 0.9, backgroundColor: theme.surfaceAlt, borderColor: theme.border, color: theme.text },
+                  ]}
+                />
               </View>
-              {splitOn ? (
-                <View style={styles.twoCol}>
-                  <TextInput
-                    value={abonoWho}
-                    onChangeText={setAbonoWho}
-                    placeholder="Who owes? (e.g. Mark)"
-                    placeholderTextColor={theme.placeholder}
-                    style={[
-                      styles.input,
-                      styles.flexInput,
-                      { backgroundColor: theme.surfaceAlt, borderColor: theme.border, color: theme.text },
-                    ]}
-                  />
-                  <TextInput
-                    value={abonoAmtStr}
-                    onChangeText={setAbonoAmtStr}
-                    keyboardType="decimal-pad"
-                    placeholder="Owed ₱"
-                    placeholderTextColor={theme.placeholder}
-                    style={[
-                      styles.input,
-                      styles.flexInput,
-                      { backgroundColor: theme.surfaceAlt, borderColor: theme.border, color: theme.text },
-                    ]}
-                  />
+              {recentNotes.length > 0 ? (
+                <View style={styles.chipsWrap}>
+                  {recentNotes.map((rn) => (
+                    <Pressable
+                      key={rn}
+                      onPress={() => setNote(rn)}
+                      style={[styles.noteHintChip, { backgroundColor: theme.surfaceAlt }]}
+                    >
+                      <RotateCcw size={11} color={theme.muted} />
+                      <Text style={[styles.noteHintText, { color: theme.textSec }]}>{rn}</Text>
+                    </Pressable>
+                  ))}
                 </View>
+              ) : null}
+              {mode === 'expense' ? (
+                <>
+                  <View style={[styles.splitToggleRow, { backgroundColor: theme.surfaceAlt }]}>
+                    <Text style={[styles.splitToggleText, { color: theme.text }]}>
+                      Split / For Reimbursement (Abono)
+                    </Text>
+                    <ToggleSwitch value={splitOn} onValueChange={setSplitOn} theme={theme} />
+                  </View>
+                  {splitOn ? (
+                    <View style={styles.twoCol}>
+                      <TextInput
+                        value={abonoWho}
+                        onChangeText={setAbonoWho}
+                        placeholder="Who owes?"
+                        placeholderTextColor={theme.placeholder}
+                        style={[
+                          styles.input,
+                          { flex: 1, backgroundColor: theme.surfaceAlt, borderColor: theme.border, color: theme.text },
+                        ]}
+                      />
+                      <TextInput
+                        value={abonoAmtStr}
+                        onChangeText={setAbonoAmtStr}
+                        keyboardType="decimal-pad"
+                        placeholder="Owed ₱"
+                        placeholderTextColor={theme.placeholder}
+                        style={[
+                          styles.input,
+                          { flex: 1, backgroundColor: theme.surfaceAlt, borderColor: theme.border, color: theme.text },
+                        ]}
+                      />
+                    </View>
+                  ) : null}
+                </>
               ) : null}
             </View>
           ) : null}
 
-          {/* Note + Quick Note Chips + #Tags */}
-          <View>
-            <View style={styles.twoCol}>
-              <TextInput
-                value={note}
-                onChangeText={setNote}
-                placeholder="Note (e.g. Jollibee)"
-                placeholderTextColor={theme.placeholder}
-                style={[
-                  styles.input,
-                  { flex: 1.3, backgroundColor: theme.surfaceAlt, borderColor: theme.border, color: theme.text },
-                ]}
-              />
-              <TextInput
-                value={tagStr}
-                onChangeText={setTagStr}
-                placeholder="#tag"
-                placeholderTextColor={theme.placeholder}
-                style={[
-                  styles.input,
-                  { flex: 0.9, backgroundColor: theme.surfaceAlt, borderColor: theme.border, color: theme.text },
-                ]}
-              />
-            </View>
-            {recentNotes.length > 0 ? (
-              <View style={[styles.chipsWrap, { marginTop: 7 }]}>
-                {recentNotes.map((rn) => (
-                  <Pressable
-                    key={rn}
-                    onPress={() => setNote(rn)}
-                    style={[styles.noteHintChip, { backgroundColor: theme.surfaceAlt }]}
-                  >
-                    <RotateCcw size={11} color={theme.muted} />
-                    <Text style={[styles.noteHintText, { color: theme.textSec }]}>{rn}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
-          </View>
-
-          {/* Live Balance Impact Check */}
           <View
             style={[
               styles.impactBox,
-              {
-                backgroundColor: isOverdraft ? theme.warnSoft : theme.primarySoft,
-              },
+              { backgroundColor: isOverdraft ? theme.warnSoft : theme.primarySoft },
             ]}
           >
             <View style={styles.impactLeft}>
               {isOverdraft ? <AlertTriangle size={14} color={theme.warn} /> : null}
-              <Text
-                style={[
-                  styles.impactLabel,
-                  { color: isOverdraft ? theme.warn : theme.primary },
-                ]}
-              >
+              <Text style={[styles.impactLabel, { color: isOverdraft ? theme.warn : theme.primary }]}>
                 {isOverdraft ? 'Exceeds wallet balance' : 'Balance check'}
               </Text>
             </View>
-            <Text
-              style={[
-                styles.impactVal,
-                { color: isOverdraft ? theme.warn : theme.primary },
-              ]}
-              numberOfLines={1}
-            >
+            <Text style={[styles.impactVal, { color: isOverdraft ? theme.warn : theme.primary }]} numberOfLines={1}>
               {impactText}
             </Text>
           </View>
@@ -652,7 +595,7 @@ export const LogScreen: React.FC = () => {
             ]}
           >
             <Text style={[styles.saveBtnText, { color: theme.primaryOn }]}>
-              Save Entry · {formatPhp(amtCentavos, { showCentavos: true })}
+              Save · {formatPhp(amtCentavos, { showCentavos: true })}
             </Text>
           </Pressable>
         </View>
@@ -668,33 +611,41 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
+    gap: 12,
   },
   heroRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heroTitle: { fontFamily: FONTS.headingExtra, fontSize: 20, color: '#FFFFFF' },
-  heroSub: { fontFamily: FONTS.bodyMedium, fontSize: 11.5, color: 'rgba(255,255,255,0.8)', marginTop: 2 },
   dayRow: { flexDirection: 'row', gap: 6 },
   dayPill: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: 99,
     backgroundColor: 'rgba(255,255,255,0.16)',
   },
   dayPillActive: { backgroundColor: '#FFFFFF' },
   dayPillText: { fontFamily: FONTS.bodyBold, fontSize: 11, color: '#FFFFFF' },
-  dayPillTextActive: { color: '#0B1220' },
+  dayPillTextActive: { color: '#09090B' },
+
+  modeBar: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(0,0,0,0.28)',
+    padding: 4,
+    borderRadius: 14,
+    gap: 4,
+  },
+  modePill: { flex: 1, paddingVertical: 8, borderRadius: 10, alignItems: 'center' },
+  modePillActive: { backgroundColor: '#FFFFFF' },
+  modeText: { fontFamily: FONTS.heading, fontSize: 11.5, color: 'rgba(255,255,255,0.78)' },
+  modeTextActive: { color: '#09090B' },
 
   body: { paddingHorizontal: 16, paddingTop: 14, gap: 12 },
-  modeBar: { flexDirection: 'row', padding: 4, borderRadius: 15, gap: 4 },
-  modePill: { flex: 1, paddingVertical: 9, borderRadius: 11, alignItems: 'center' },
-  modeText: { fontFamily: FONTS.heading, fontSize: 11.5 },
-
   card: { padding: 15, borderWidth: 1 },
   calcHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   calcExpr: { fontFamily: FONTS.bodyBold, fontSize: 12 },
   clearLink: { fontFamily: FONTS.bodyBold, fontSize: 12 },
   calcValue: {
     fontFamily: FONTS.headingExtra,
-    fontSize: 32,
+    fontSize: 34,
     textAlign: 'right',
     letterSpacing: -1,
     marginVertical: 4,
@@ -726,9 +677,21 @@ const styles = StyleSheet.create({
   },
   quickChipText: { fontFamily: FONTS.bodyBold, fontSize: 11.5 },
 
-  fieldHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
+  fieldHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 },
   fieldLabel: { fontFamily: FONTS.bodyBold, fontSize: 12 },
   fieldAction: { fontFamily: FONTS.bodyBold, fontSize: 11.5 },
+  hChips: { gap: 7, paddingRight: 4 },
+  chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 99,
+    borderWidth: 1.5,
+  },
+  chipText: { fontFamily: FONTS.bodyBold, fontSize: 12 },
   input: {
     borderWidth: 1.5,
     borderRadius: 13,
@@ -739,18 +702,16 @@ const styles = StyleSheet.create({
   },
   matchRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
   matchText: { fontFamily: FONTS.bodyBold, fontSize: 11 },
-  chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 8 },
-  chip: {
+
+  extrasToggle: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6.5,
-    borderRadius: 99,
-    borderWidth: 1.5,
+    justifyContent: 'space-between',
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    borderRadius: 14,
   },
-  chipText: { fontFamily: FONTS.bodyBold, fontSize: 11.5 },
-
+  extrasToggleText: { fontFamily: FONTS.bodyBold, fontSize: 12 },
   splitToggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -761,7 +722,6 @@ const styles = StyleSheet.create({
   },
   splitToggleText: { fontFamily: FONTS.bodyBold, fontSize: 12 },
   twoCol: { flexDirection: 'row', gap: 8 },
-  flexInput: { flex: 1 },
   noteHintChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -772,21 +732,11 @@ const styles = StyleSheet.create({
   },
   noteHintText: { fontFamily: FONTS.bodyMedium, fontSize: 11 },
 
-  impactBox: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 14,
-    gap: 3,
-  },
+  impactBox: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 14, gap: 3 },
   impactLeft: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   impactLabel: { fontFamily: FONTS.bodyBold, fontSize: 11 },
   impactVal: { fontFamily: FONTS.heading, fontSize: 12, fontVariant: ['tabular-nums'] },
 
-  saveBtn: {
-    paddingVertical: 14,
-    borderRadius: 99,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  saveBtn: { paddingVertical: 14, borderRadius: 99, alignItems: 'center', justifyContent: 'center' },
   saveBtnText: { fontFamily: FONTS.headingExtra, fontSize: 14 },
 });

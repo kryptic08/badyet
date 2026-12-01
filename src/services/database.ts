@@ -14,13 +14,17 @@ import { makeId, normalizeName } from '../utils/format';
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
+// Streamlined defaults to eliminate information overload on Home:
+// Wallets live in the swipeable Hero Card Deck (with optional All Wallets sheet);
+// Bills, Stashes & Abono live calmly inside the Budget -> Plan tab (and show compact 1-line reminders on Home when active).
+// Power users can still toggle any extra Home section ON inside More -> Home Sections Order.
 export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   { id: 'pace', label: 'Cutoff Budget Pace', visible: true },
-  { id: 'wallets', label: 'Your Wallets Grid', visible: true },
-  { id: 'bills', label: 'Upcoming Bills', visible: true },
-  { id: 'abono', label: 'To Collect (Abono)', visible: true },
-  { id: 'stashes', label: 'Savings Stashes', visible: true },
   { id: 'recent', label: 'Recent Activity', visible: true },
+  { id: 'wallets', label: 'Extra Wallets Grid', visible: false },
+  { id: 'bills', label: 'Bills Carousel on Home', visible: false },
+  { id: 'stashes', label: 'Stashes Carousel on Home', visible: false },
+  { id: 'abono', label: 'Abono Banner on Home', visible: true },
 ];
 
 export const DEFAULT_PREFERENCES: UiPreferences = {
@@ -156,26 +160,69 @@ async function initSchema(db: SQLite.SQLiteDatabase): Promise<void> {
     );
   `);
 
-  const seeded = await db.getFirstAsync<{ value: string }>(
-    "SELECT value FROM kv_store WHERE key = 'seeded_v1'"
+  const seededV2 = await db.getFirstAsync<{ value: string }>(
+    "SELECT value FROM kv_store WHERE key = 'clean_slate_v2'"
   );
-  if (!seeded) {
-    await seedStarterPack(db);
+
+  if (!seededV2) {
+    const hadOldSeed = await db.getFirstAsync<{ value: string }>(
+      "SELECT value FROM kv_store WHERE key = 'seeded_v1'"
+    );
+    if (!hadOldSeed) {
+      // Fresh install -> clean slate with pre-populated ₱0.00 PH wallets & categories!
+      await seedCleanSlate(db);
+    } else {
+      // Existing v1.0.0 install upgrade:
+      // If the user has NOT added personal entries yet (only tx_seed_* rows exist), wipe fake sample data automatically!
+      const nonSeedRow = await db.getFirstAsync<{ cnt: number }>(
+        "SELECT COUNT(*) as cnt FROM transactions WHERE id NOT LIKE 'tx_seed_%'"
+      );
+      if ((nonSeedRow?.cnt ?? 0) === 0) {
+        await db.withTransactionAsync(async () => {
+          await db.runAsync('DELETE FROM transactions');
+          await db.runAsync('DELETE FROM reimbursements');
+          await db.runAsync('DELETE FROM due_bills');
+          await db.runAsync('DELETE FROM stashes');
+          await db.runAsync('UPDATE accounts SET balance_centavos = 0');
+          await db.runAsync('UPDATE expense_items SET usage_count = 0');
+          // Apply new calm default Home layout
+          const prefRow = await db.getFirstAsync<{ value: string }>(
+            "SELECT value FROM kv_store WHERE key = 'preferences'"
+          );
+          let nextPrefs = DEFAULT_PREFERENCES;
+          if (prefRow?.value) {
+            try {
+              nextPrefs = { ...DEFAULT_PREFERENCES, ...JSON.parse(prefRow.value), homeSections: DEFAULT_HOME_SECTIONS };
+            } catch {
+              nextPrefs = DEFAULT_PREFERENCES;
+            }
+          }
+          await db.runAsync(
+            "INSERT OR REPLACE INTO kv_store (key, value) VALUES ('preferences', ?)",
+            [JSON.stringify(nextPrefs)]
+          );
+        });
+      }
+      await db.runAsync(
+        "INSERT OR REPLACE INTO kv_store (key, value) VALUES ('clean_slate_v2', '1')"
+      );
+    }
   }
 }
 
-async function seedStarterPack(db: SQLite.SQLiteDatabase): Promise<void> {
+async function seedCleanSlate(db: SQLite.SQLiteDatabase): Promise<void> {
+  // Clean slate default: pre-populated PH wallets at ₱0.00 + clean categories (0 fake transactions!)
   const starterAccounts: Account[] = [
     {
       id: 'maribank',
       name: 'MariBank',
       kind: 'digital_bank',
-      balanceCentavos: 1845075,
+      balanceCentavos: 0,
       creditLimitCentavos: 0,
       iconKind: 'preset',
       iconVal: 'maribank',
       colorHex: '#EA580C',
-      last4: '4821',
+      last4: 'Bank',
       sortOrder: 0,
       isArchived: false,
     },
@@ -183,12 +230,12 @@ async function seedStarterPack(db: SQLite.SQLiteDatabase): Promise<void> {
       id: 'gcash',
       name: 'GCash',
       kind: 'ewallet',
-      balanceCentavos: 428050,
+      balanceCentavos: 0,
       creditLimitCentavos: 0,
       iconKind: 'preset',
       iconVal: 'gcash',
       colorHex: '#007DFE',
-      last4: '9174',
+      last4: 'Wallet',
       sortOrder: 1,
       isArchived: false,
     },
@@ -196,12 +243,12 @@ async function seedStarterPack(db: SQLite.SQLiteDatabase): Promise<void> {
       id: 'cash',
       name: 'Cash on Hand',
       kind: 'cash',
-      balanceCentavos: 165000,
+      balanceCentavos: 0,
       creditLimitCentavos: 0,
       iconKind: 'preset',
       iconVal: 'cash',
       colorHex: '#10B981',
-      last4: 'Pocket',
+      last4: 'Cash',
       sortOrder: 2,
       isArchived: false,
     },
@@ -209,12 +256,12 @@ async function seedStarterPack(db: SQLite.SQLiteDatabase): Promise<void> {
       id: 'atome',
       name: 'Atome Card',
       kind: 'credit_card',
-      balanceCentavos: 215000,
+      balanceCentavos: 0,
       creditLimitCentavos: 1500000,
       iconKind: 'preset',
       iconVal: 'atome',
       colorHex: '#111827',
-      last4: 'BNPL',
+      last4: 'Credit',
       sortOrder: 3,
       isArchived: false,
     },
@@ -228,7 +275,7 @@ async function seedStarterPack(db: SQLite.SQLiteDatabase): Promise<void> {
       iconKind: 'lucide',
       iconVal: 'food',
       colorHex: '#EA580C',
-      usageCount: 15,
+      usageCount: 0,
       budgetCapCentavos: 350000,
       sortOrder: 0,
     },
@@ -239,7 +286,7 @@ async function seedStarterPack(db: SQLite.SQLiteDatabase): Promise<void> {
       iconKind: 'lucide',
       iconVal: 'bus',
       colorHex: '#0284C7',
-      usageCount: 12,
+      usageCount: 0,
       budgetCapCentavos: 120000,
       sortOrder: 1,
     },
@@ -250,7 +297,7 @@ async function seedStarterPack(db: SQLite.SQLiteDatabase): Promise<void> {
       iconKind: 'lucide',
       iconVal: 'coffee',
       colorHex: '#92400E',
-      usageCount: 7,
+      usageCount: 0,
       budgetCapCentavos: 80000,
       sortOrder: 2,
     },
@@ -261,7 +308,7 @@ async function seedStarterPack(db: SQLite.SQLiteDatabase): Promise<void> {
       iconKind: 'lucide',
       iconVal: 'bag',
       colorHex: '#DB2777',
-      usageCount: 4,
+      usageCount: 0,
       budgetCapCentavos: 250000,
       sortOrder: 3,
     },
@@ -272,7 +319,7 @@ async function seedStarterPack(db: SQLite.SQLiteDatabase): Promise<void> {
       iconKind: 'lucide',
       iconVal: 'bolt',
       colorHex: '#F59E0B',
-      usageCount: 4,
+      usageCount: 0,
       budgetCapCentavos: 300000,
       sortOrder: 4,
     },
@@ -283,7 +330,7 @@ async function seedStarterPack(db: SQLite.SQLiteDatabase): Promise<void> {
       iconKind: 'lucide',
       iconVal: 'home',
       colorHex: '#7C3AED',
-      usageCount: 3,
+      usageCount: 0,
       budgetCapCentavos: 700000,
       sortOrder: 5,
     },
@@ -294,176 +341,9 @@ async function seedStarterPack(db: SQLite.SQLiteDatabase): Promise<void> {
       iconKind: 'lucide',
       iconVal: 'wallet',
       colorHex: '#64748B',
-      usageCount: 2,
+      usageCount: 0,
       budgetCapCentavos: 20000,
       sortOrder: 6,
-    },
-  ];
-
-  const starterTxs: Transaction[] = [
-    {
-      id: 'tx_seed_1',
-      type: 'expense',
-      amountCentavos: 18500,
-      feeCentavos: 0,
-      accountId: 'gcash',
-      toAccountId: null,
-      expenseItemId: 'food',
-      note: 'Jollibee Lunch',
-      tags: ['#work'],
-      occurredAt: offsetIsoDays(0, 12, 15),
-      createdAt: offsetIsoDays(0, 12, 15),
-    },
-    {
-      id: 'tx_seed_2',
-      type: 'expense',
-      amountCentavos: 4500,
-      feeCentavos: 0,
-      accountId: 'cash',
-      toAccountId: null,
-      expenseItemId: 'fare',
-      note: 'Jeep + Trike',
-      tags: ['#commute'],
-      occurredAt: offsetIsoDays(0, 8, 30),
-      createdAt: offsetIsoDays(0, 8, 30),
-    },
-    {
-      id: 'tx_seed_3',
-      type: 'transfer',
-      amountCentavos: 200000,
-      feeCentavos: 1500,
-      accountId: 'maribank',
-      toAccountId: 'gcash',
-      expenseItemId: 'bank_fee',
-      note: 'InstaPay cash-in',
-      tags: [],
-      occurredAt: offsetIsoDays(-1, 18, 10),
-      createdAt: offsetIsoDays(-1, 18, 10),
-    },
-    {
-      id: 'tx_seed_4',
-      type: 'expense',
-      amountCentavos: 14500,
-      feeCentavos: 0,
-      accountId: 'gcash',
-      toAccountId: null,
-      expenseItemId: 'coffee',
-      note: 'Iced Spanish Latte',
-      tags: ['#treat'],
-      occurredAt: offsetIsoDays(-1, 15, 5),
-      createdAt: offsetIsoDays(-1, 15, 5),
-    },
-    {
-      id: 'tx_seed_5',
-      type: 'expense',
-      amountCentavos: 120000,
-      feeCentavos: 0,
-      accountId: 'atome',
-      toAccountId: null,
-      expenseItemId: 'food',
-      note: 'Samgyup Dinner Split',
-      tags: ['#abono'],
-      occurredAt: offsetIsoDays(-2, 19, 30),
-      createdAt: offsetIsoDays(-2, 19, 30),
-    },
-    {
-      id: 'tx_seed_6',
-      type: 'expense',
-      amountCentavos: 95000,
-      feeCentavos: 0,
-      accountId: 'atome',
-      toAccountId: null,
-      expenseItemId: 'groceries',
-      note: 'Supermarket Run',
-      tags: ['#home'],
-      occurredAt: offsetIsoDays(-3, 17, 0),
-      createdAt: offsetIsoDays(-3, 17, 0),
-    },
-    {
-      id: 'tx_seed_7',
-      type: 'expense',
-      amountCentavos: 650000,
-      feeCentavos: 0,
-      accountId: 'maribank',
-      toAccountId: null,
-      expenseItemId: 'rent',
-      note: 'Monthly Apartment',
-      tags: ['#home'],
-      occurredAt: offsetIsoDays(-4, 9, 0),
-      createdAt: offsetIsoDays(-4, 9, 0),
-    },
-    {
-      id: 'tx_seed_8',
-      type: 'topup',
-      amountCentavos: 1800000,
-      feeCentavos: 0,
-      accountId: 'maribank',
-      toAccountId: null,
-      expenseItemId: null,
-      note: 'Sweldo Deposit',
-      tags: ['#sweldo'],
-      occurredAt: offsetIsoDays(-4, 8, 30),
-      createdAt: offsetIsoDays(-4, 8, 30),
-    },
-  ];
-
-  const starterStashes: Stash[] = [
-    {
-      id: 'stash_em',
-      name: 'Emergency Fund',
-      accountId: 'maribank',
-      savedCentavos: 1200000,
-      targetCentavos: 2500000,
-      iconKind: 'lucide',
-      iconVal: 'piggy',
-      colorHex: '#10B981',
-    },
-    {
-      id: 'stash_travel',
-      name: 'Travel Goal',
-      accountId: 'maribank',
-      savedCentavos: 450000,
-      targetCentavos: 1500000,
-      iconKind: 'lucide',
-      iconVal: 'heart',
-      colorHex: '#3B82F6',
-    },
-  ];
-
-  const starterBills: DueBill[] = [
-    {
-      id: 'bill_meralco',
-      title: 'Meralco Electric',
-      amountCentavos: 185000,
-      dueDateIso: offsetDateOnly(3),
-      expenseItemId: 'bills',
-      isCardPayment: false,
-      preferredAccountId: 'gcash',
-      askEachTime: true,
-      isPaid: false,
-    },
-    {
-      id: 'bill_atome',
-      title: 'Atome Statement',
-      amountCentavos: 215000,
-      dueDateIso: offsetDateOnly(7),
-      expenseItemId: null,
-      isCardPayment: true,
-      preferredAccountId: 'maribank',
-      askEachTime: true,
-      isPaid: false,
-    },
-  ];
-
-  const starterReimb: Reimbursement[] = [
-    {
-      id: 'reimb_1',
-      title: 'Samgyup Dinner Split',
-      fromPerson: 'Mark & Ana',
-      amountCentavos: 80000,
-      originalTxId: 'tx_seed_5',
-      isSettled: false,
-      createdAt: offsetIsoDays(-2, 19, 30),
     },
   ];
 
@@ -483,7 +363,7 @@ async function seedStarterPack(db: SQLite.SQLiteDatabase): Promise<void> {
           a.colorHex,
           a.last4,
           a.sortOrder,
-          a.isArchived ? 1 : 0,
+          0,
         ]
       );
     }
@@ -504,7 +384,93 @@ async function seedStarterPack(db: SQLite.SQLiteDatabase): Promise<void> {
         ]
       );
     }
-    for (const tx of starterTxs) {
+    await db.runAsync(
+      "INSERT OR REPLACE INTO kv_store (key, value) VALUES ('preferences', ?)",
+      [JSON.stringify(DEFAULT_PREFERENCES)]
+    );
+    await db.runAsync(
+      "INSERT OR REPLACE INTO kv_store (key, value) VALUES ('clean_slate_v2', '1')"
+    );
+  });
+}
+
+// Opt-in Demo Data loader (only triggered if user explicitly taps "Load Sample Data" in Backup & Restore)
+export async function loadDemoDataDb(): Promise<void> {
+  const db = await getDb();
+  const demoTxs: Transaction[] = [
+    {
+      id: makeId('demo'),
+      type: 'expense',
+      amountCentavos: 18500,
+      feeCentavos: 0,
+      accountId: 'gcash',
+      toAccountId: null,
+      expenseItemId: 'food',
+      note: 'Jollibee Lunch',
+      tags: ['#work'],
+      occurredAt: offsetIsoDays(0, 12, 15),
+      createdAt: offsetIsoDays(0, 12, 15),
+    },
+    {
+      id: makeId('demo'),
+      type: 'expense',
+      amountCentavos: 4500,
+      feeCentavos: 0,
+      accountId: 'cash',
+      toAccountId: null,
+      expenseItemId: 'fare',
+      note: 'Jeep + Trike',
+      tags: ['#commute'],
+      occurredAt: offsetIsoDays(0, 8, 30),
+      createdAt: offsetIsoDays(0, 8, 30),
+    },
+    {
+      id: makeId('demo'),
+      type: 'transfer',
+      amountCentavos: 200000,
+      feeCentavos: 1500,
+      accountId: 'maribank',
+      toAccountId: 'gcash',
+      expenseItemId: 'bank_fee',
+      note: 'InstaPay cash-in',
+      tags: [],
+      occurredAt: offsetIsoDays(-1, 18, 10),
+      createdAt: offsetIsoDays(-1, 18, 10),
+    },
+    {
+      id: makeId('demo'),
+      type: 'expense',
+      amountCentavos: 650000,
+      feeCentavos: 0,
+      accountId: 'maribank',
+      toAccountId: null,
+      expenseItemId: 'rent',
+      note: 'Monthly Apartment',
+      tags: ['#home'],
+      occurredAt: offsetIsoDays(-3, 9, 0),
+      createdAt: offsetIsoDays(-3, 9, 0),
+    },
+    {
+      id: makeId('demo'),
+      type: 'topup',
+      amountCentavos: 1800000,
+      feeCentavos: 0,
+      accountId: 'maribank',
+      toAccountId: null,
+      expenseItemId: null,
+      note: 'Sweldo Deposit',
+      tags: ['#sweldo'],
+      occurredAt: offsetIsoDays(-4, 8, 30),
+      createdAt: offsetIsoDays(-4, 8, 30),
+    },
+  ];
+
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('UPDATE accounts SET balance_centavos = 1845075 WHERE id = "maribank"');
+    await db.runAsync('UPDATE accounts SET balance_centavos = 428050 WHERE id = "gcash"');
+    await db.runAsync('UPDATE accounts SET balance_centavos = 165000 WHERE id = "cash"');
+    await db.runAsync('UPDATE accounts SET balance_centavos = 215000 WHERE id = "atome"');
+    for (const tx of demoTxs) {
       await db.runAsync(
         `INSERT OR REPLACE INTO transactions (id, type, amount_centavos, fee_centavos, account_id, to_account_id, expense_item_id, note, tags_json, occurred_at, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -523,60 +489,14 @@ async function seedStarterPack(db: SQLite.SQLiteDatabase): Promise<void> {
         ]
       );
     }
-    for (const st of starterStashes) {
-      await db.runAsync(
-        `INSERT OR REPLACE INTO stashes (id, name, account_id, saved_centavos, target_centavos, icon_kind, icon_val, color_hex)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          st.id,
-          st.name,
-          st.accountId,
-          st.savedCentavos,
-          st.targetCentavos,
-          st.iconKind,
-          st.iconVal,
-          st.colorHex,
-        ]
-      );
-    }
-    for (const b of starterBills) {
-      await db.runAsync(
-        `INSERT OR REPLACE INTO due_bills (id, title, amount_centavos, due_date_iso, expense_item_id, is_card_payment, preferred_account_id, ask_each_time, is_paid)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          b.id,
-          b.title,
-          b.amountCentavos,
-          b.dueDateIso,
-          b.expenseItemId,
-          b.isCardPayment ? 1 : 0,
-          b.preferredAccountId,
-          b.askEachTime ? 1 : 0,
-          b.isPaid ? 1 : 0,
-        ]
-      );
-    }
-    for (const r of starterReimb) {
-      await db.runAsync(
-        `INSERT OR REPLACE INTO reimbursements (id, title, from_person, amount_centavos, original_tx_id, is_settled, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [
-          r.id,
-          r.title,
-          r.fromPerson,
-          r.amountCentavos,
-          r.originalTxId,
-          r.isSettled ? 1 : 0,
-          r.createdAt,
-        ]
-      );
-    }
     await db.runAsync(
-      "INSERT OR REPLACE INTO kv_store (key, value) VALUES ('preferences', ?)",
-      [JSON.stringify(DEFAULT_PREFERENCES)]
+      `INSERT OR REPLACE INTO stashes (id, name, account_id, saved_centavos, target_centavos, icon_kind, icon_val, color_hex)
+       VALUES ('stash_em', 'Emergency Fund', 'maribank', 1000000, 2500000, 'lucide', 'piggy', '#10B981')`
     );
     await db.runAsync(
-      "INSERT OR REPLACE INTO kv_store (key, value) VALUES ('seeded_v1', '1')"
+      `INSERT OR REPLACE INTO due_bills (id, title, amount_centavos, due_date_iso, expense_item_id, is_card_payment, preferred_account_id, ask_each_time, is_paid)
+       VALUES ('bill_meralco', 'Meralco Electric', 185000, ?, 'bills', 0, 'gcash', 1, 0)`,
+      [offsetDateOnly(3)]
     );
   });
 }
@@ -915,9 +835,7 @@ export async function insertTransactionDb(tx: Transaction): Promise<void> {
 export async function updateTransactionDb(oldTx: Transaction, newTx: Transaction): Promise<void> {
   const db = await getDb();
   await db.withTransactionAsync(async () => {
-    // 1. Roll back exact impact on old wallet(s) and old category
     await applyTxDeltaInDb(db, oldTx, -1);
-    // 2. Save updated transaction row
     await db.runAsync(
       `UPDATE transactions
        SET type = ?, amount_centavos = ?, fee_centavos = ?, account_id = ?, to_account_id = ?, expense_item_id = ?, note = ?, tags_json = ?, occurred_at = ?
@@ -935,7 +853,6 @@ export async function updateTransactionDb(oldTx: Transaction, newTx: Transaction
         newTx.id,
       ]
     );
-    // 3. Apply impact to new wallet(s) and category
     await applyTxDeltaInDb(db, newTx, 1);
   });
 }

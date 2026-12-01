@@ -7,6 +7,9 @@ export interface WallpaperPreset {
   heroTop: string;
   heroMid: string;
   heroGlow: string;
+  darkHeroTop: string;
+  darkHeroMid: string;
+  darkHeroGlow: string;
   primaryLight: string;
   primaryDark: string;
   primaryDeep: string;
@@ -98,13 +101,32 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     name: 'Material You',
     heroTop: '#041236',
     heroMid: '#0A378A',
-    heroGlow: '#3B82F6',
+    heroGlow: '#2563EB',
+    darkHeroTop: '#000000',
+    darkHeroMid: '#07142E',
+    darkHeroGlow: '#1D4ED8',
     primaryLight: '#0F47B8',
-    primaryDark: '#7EB6FF',
+    primaryDark: '#60A5FA',
     primaryDeep: '#072973',
-    primarySoftLight: '#E6F0FF',
-    primarySoftDark: '#1A2A48',
-    swatch: ['#0A378A', '#3B82F6'],
+    primarySoftLight: '#E8F0FF',
+    primarySoftDark: '#101B33',
+    swatch: ['#000000', '#2563EB'],
+  },
+  {
+    id: 'ember',
+    name: 'Obsidian Glow',
+    heroTop: '#1A0B05',
+    heroMid: '#7C2D12',
+    heroGlow: '#EA580C',
+    darkHeroTop: '#000000',
+    darkHeroMid: '#1C0B04',
+    darkHeroGlow: '#C2410C',
+    primaryLight: '#EA580C',
+    primaryDark: '#FB923C',
+    primaryDeep: '#9A3412',
+    primarySoftLight: '#FFF0E6',
+    primarySoftDark: '#261209',
+    swatch: ['#000000', '#EA580C'],
   },
   {
     id: 'royal',
@@ -112,77 +134,79 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     heroTop: '#041236',
     heroMid: '#0A378A',
     heroGlow: '#3B82F6',
+    darkHeroTop: '#000000',
+    darkHeroMid: '#061538',
+    darkHeroGlow: '#1E40AF',
     primaryLight: '#0F47B8',
     primaryDark: '#60A5FA',
     primaryDeep: '#072973',
     primarySoftLight: '#E6F0FF',
-    primarySoftDark: '#182848',
+    primarySoftDark: '#0D1B38',
     swatch: ['#041236', '#2563EB'],
+  },
+  {
+    id: 'emerald',
+    name: 'Mint Black',
+    heroTop: '#03291F',
+    heroMid: '#065F46',
+    heroGlow: '#10B981',
+    darkHeroTop: '#000000',
+    darkHeroMid: '#051F17',
+    darkHeroGlow: '#047857',
+    primaryLight: '#059669',
+    primaryDark: '#2EE6A6',
+    primaryDeep: '#065F46',
+    primarySoftLight: '#D1FAE5',
+    primarySoftDark: '#09241B',
+    swatch: ['#000000', '#10B981'],
   },
   {
     id: 'crimson',
     name: 'Sunset Red',
     heroTop: '#4A0902',
     heroMid: '#B52A08',
-    heroGlow: '#FB923C',
+    heroGlow: '#F97316',
+    darkHeroTop: '#000000',
+    darkHeroMid: '#260804',
+    darkHeroGlow: '#B91C1C',
     primaryLight: '#C2310A',
-    primaryDark: '#FDBA74',
+    primaryDark: '#FF6B57',
     primaryDeep: '#7C1D05',
     primarySoftLight: '#FFEDD5',
-    primarySoftDark: '#3A1E15',
-    swatch: ['#5A0B02', '#EA580C'],
-  },
-  {
-    id: 'ember',
-    name: 'Obsidian',
-    heroTop: '#0E0B0A',
-    heroMid: '#2D160B',
-    heroGlow: '#EA580C',
-    primaryLight: '#EA580C',
-    primaryDark: '#FB923C',
-    primaryDeep: '#9A3412',
-    primarySoftLight: '#FFF0E6',
-    primarySoftDark: '#341D12',
-    swatch: ['#120C09', '#EA580C'],
-  },
-  {
-    id: 'emerald',
-    name: 'Emerald',
-    heroTop: '#03291F',
-    heroMid: '#065F46',
-    heroGlow: '#34D399',
-    primaryLight: '#059669',
-    primaryDark: '#6EE7B7',
-    primaryDeep: '#065F46',
-    primarySoftLight: '#D1FAE5',
-    primarySoftDark: '#133126',
-    swatch: ['#032B21', '#10B981'],
+    primarySoftDark: '#290E0B',
+    swatch: ['#4A0902', '#EA580C'],
   },
   {
     id: 'lilac',
     name: 'Amethyst',
     heroTop: '#1C093B',
     heroMid: '#4C1D95',
-    heroGlow: '#A855F7',
+    heroGlow: '#9333EA',
+    darkHeroTop: '#000000',
+    darkHeroMid: '#180B2E',
+    darkHeroGlow: '#6D28D9',
     primaryLight: '#7C3AED',
-    primaryDark: '#C4B5FD',
+    primaryDark: '#C084FC',
     primaryDeep: '#4C1D95',
     primarySoftLight: '#EDE9FE',
-    primarySoftDark: '#2A1D45',
-    swatch: ['#1F0B42', '#9333EA'],
+    primarySoftDark: '#1E1136',
+    swatch: ['#000000', '#9333EA'],
   },
   {
     id: 'slate',
-    name: 'Graphite',
+    name: 'Pure Mono',
     heroTop: '#09090B',
-    heroMid: '#1F242D',
-    heroGlow: '#64748B',
+    heroMid: '#18181B',
+    heroGlow: '#3F3F46',
+    darkHeroTop: '#000000',
+    darkHeroMid: '#0C0C0E',
+    darkHeroGlow: '#27272A',
     primaryLight: '#18181B',
-    primaryDark: '#E4E4E7',
-    primaryDeep: '#09090B',
+    primaryDark: '#FFFFFF',
+    primaryDeep: '#000000',
     primarySoftLight: '#E4E4E7',
-    primarySoftDark: '#27272A',
-    swatch: ['#09090B', '#52525B'],
+    primarySoftDark: '#1D1D21',
+    swatch: ['#000000', '#52525B'],
   },
 ];
 
@@ -199,7 +223,7 @@ export async function fetchNativeDynamicPalette(): Promise<DynamicNativePalette>
       }
     }
   } catch {
-    // Gracefully fall back on API < 31 or unsupported OEM ROMs
+    // Graceful fallback on API < 31
   }
   return { supported: false };
 }
@@ -211,7 +235,7 @@ function getReadableOnColor(hex: string): string {
   const g = parseInt(clean.slice(2, 4), 16);
   const b = parseInt(clean.slice(4, 6), 16);
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.62 ? '#0B1220' : '#FFFFFF';
+  return luminance > 0.62 ? '#000000' : '#FFFFFF';
 }
 
 export function buildTheme(params: {
@@ -231,9 +255,16 @@ export function buildTheme(params: {
 
   const useNative = params.wallpaperId === 'system' && params.nativeDynamic.supported;
 
-  const heroTop = (useNative && params.nativeDynamic.heroTop) || preset.heroTop;
-  const heroMid = (useNative && params.nativeDynamic.heroMid) || preset.heroMid;
-  const heroGlow = (useNative && params.nativeDynamic.heroGlow) || preset.heroGlow;
+  // In Dark mode, anchor top gradient at TRUE PITCH BLACK (#000000) blooming into the Material You / preset glow!
+  const heroTop = isDark
+    ? '#000000'
+    : (useNative && params.nativeDynamic.heroTop) || preset.heroTop;
+  const heroMid = isDark
+    ? (useNative && params.nativeDynamic.heroTop) || preset.darkHeroMid
+    : (useNative && params.nativeDynamic.heroMid) || preset.heroMid;
+  const heroGlow = isDark
+    ? (useNative && params.nativeDynamic.heroMid) || preset.darkHeroGlow
+    : (useNative && params.nativeDynamic.heroGlow) || preset.heroGlow;
 
   const primary = isDark
     ? (useNative && params.nativeDynamic.primaryDark) || preset.primaryDark
@@ -258,21 +289,18 @@ export function buildTheme(params: {
     wallpaperName: useNative ? 'Wallpaper Auto' : preset.name,
     usingSystemWallpaper: useNative,
 
-    bg: isDark
-      ? (useNative && params.nativeDynamic.bgDark) || '#090C14'
-      : (useNative && params.nativeDynamic.bgLight) || '#F2F4F8',
-    surface: isDark
-      ? (useNative && params.nativeDynamic.surfaceDark) || '#131824'
-      : (useNative && params.nativeDynamic.surfaceLight) || '#FFFFFF',
-    surfaceAlt: isDark ? '#1D2435' : '#EAEFF6',
-    border: isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(15, 23, 42, 0.08)',
-    borderStrong: isDark ? 'rgba(255, 255, 255, 0.20)' : 'rgba(15, 23, 42, 0.16)',
+    // TRUE DARK BLACK AMOLED palette instead of muted blue-gray!
+    bg: isDark ? '#000000' : '#F4F5F7',
+    surface: isDark ? '#0E0E11' : '#FFFFFF',
+    surfaceAlt: isDark ? '#18181D' : '#ECEEF2',
+    border: isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(9, 9, 11, 0.08)',
+    borderStrong: isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(9, 9, 11, 0.16)',
 
-    // Explicit high-contrast text tokens guaranteed readable in both Light & Dark modes
-    text: isDark ? '#F8FAFC' : '#0B1220',
-    textSec: isDark ? '#CBD5E1' : '#334155',
-    muted: isDark ? '#94A3B8' : '#64748B',
-    placeholder: isDark ? '#64748B' : '#94A3B8',
+    // High-contrast crisp neutral text tokens (zero muddy gray)
+    text: isDark ? '#FFFFFF' : '#09090B',
+    textSec: isDark ? '#D4D4D8' : '#3F3F46',
+    muted: isDark ? '#8E8E98' : '#71717A',
+    placeholder: isDark ? '#63636E' : '#A1A1AA',
 
     heroTop,
     heroMid,
@@ -283,25 +311,25 @@ export function buildTheme(params: {
     primarySoft,
     primaryOn,
 
-    accent: isDark ? '#34D399' : '#059669',
-    accentSoft: isDark ? '#103125' : '#D1FAE5',
-    spend: isDark ? '#F87171' : '#DC2626',
-    spendSoft: isDark ? '#3B181B' : '#FEE2E2',
+    accent: isDark ? '#2EE6A6' : '#059669',
+    accentSoft: isDark ? '#09261C' : '#D1FAE5',
+    spend: isDark ? '#FF5C5C' : '#DC2626',
+    spendSoft: isDark ? '#2B0D0E' : '#FEE2E2',
     warn: isDark ? '#FBBF24' : '#D97706',
-    warnSoft: isDark ? '#3A2A12' : '#FEF3C7',
+    warnSoft: isDark ? '#291D07' : '#FEF3C7',
     purple: isDark ? '#C084FC' : '#7C3AED',
-    purpleSoft: isDark ? '#2B1B45' : '#EDE9FE',
+    purpleSoft: isDark ? '#1E1133' : '#EDE9FE',
     transfer: isDark ? '#38BDF8' : '#0284C7',
-    transferSoft: isDark ? '#102C42' : '#E0F2FE',
+    transferSoft: isDark ? '#092233' : '#E0F2FE',
 
-    navBg: isDark ? '#151B28' : '#FFFFFF',
-    navBorder: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.09)',
-    navActiveBg: isDark ? primary : '#0B1220',
+    navBg: isDark ? '#0D0D10' : '#FFFFFF',
+    navBorder: isDark ? 'rgba(255, 255, 255, 0.11)' : 'rgba(9, 9, 11, 0.08)',
+    navActiveBg: isDark ? primary : '#09090B',
     navActiveFg: isDark ? primaryOn : '#FFFFFF',
-    navInactiveFg: isDark ? '#94A3B8' : '#64748B',
+    navInactiveFg: isDark ? '#71717A' : '#71717A',
 
-    txOutBg: isDark ? 'rgba(248, 113, 113, 0.08)' : 'transparent',
-    txInBg: isDark ? 'rgba(52, 211, 153, 0.09)' : 'transparent',
+    txOutBg: isDark ? 'rgba(255, 92, 92, 0.06)' : 'transparent',
+    txInBg: isDark ? 'rgba(46, 230, 166, 0.07)' : 'transparent',
 
     cardRadius,
     tileRadius,

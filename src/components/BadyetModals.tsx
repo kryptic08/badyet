@@ -62,8 +62,10 @@ export const BadyetModals: React.FC = () => {
     createStash,
     removeStash,
     clearSampleData,
+    loadDemoData,
     reloadAll,
     showBanner,
+    openModal,
   } = useBadyet();
 
   // ---- Local form states for sheets ----
@@ -168,7 +170,7 @@ export const BadyetModals: React.FC = () => {
 
   if (modal.kind === 'none') return null;
 
-  // 1. MONEY BREAKDOWN
+  // 1. MONEY BREAKDOWN + HERO METRIC SWITCHER
   if (modal.kind === 'money_breakdown') {
     const fmt = { hidden: preferences.hideBalances, showCentavos: preferences.showCentavos };
     return (
@@ -178,13 +180,30 @@ export const BadyetModals: React.FC = () => {
         theme={theme}
         icon={<Wallet size={19} color={theme.primary} />}
         title="Where Your Money Stands"
-        subtitle="Exact breakdown of liquid cash, stashes, and bills"
+        subtitle="Switch Home display metric & inspect exact breakdown"
         footer={
           <Pressable onPress={closeModal} style={[styles.primaryBtn, { backgroundColor: theme.primary }]}>
             <Text style={[styles.primaryBtnText, { color: theme.primaryOn }]}>Close</Text>
           </Pressable>
         }
       >
+        <View style={[styles.segBar, { backgroundColor: theme.surfaceAlt }]}>
+          {(['spendable', 'liquid', 'net'] as const).map((m) => {
+            const active = preferences.heroMetric === m;
+            return (
+              <Pressable
+                key={m}
+                onPress={() => updatePreferences({ heroMetric: m })}
+                style={[styles.segBtn, active && { backgroundColor: theme.surface }]}
+              >
+                <Text style={[styles.segBtnText, { color: active ? theme.primary : theme.muted }]}>
+                  {m === 'spendable' ? 'Spendable' : m === 'liquid' ? 'All Cash' : 'Net Worth'}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
         <View style={[styles.groupBox, { backgroundColor: theme.surfaceAlt }]}>
           <View style={styles.formulaRow}>
             <Text style={[styles.formulaLabel, { color: theme.text }]}>Cash &amp; Digital Banks</Text>
@@ -223,6 +242,64 @@ export const BadyetModals: React.FC = () => {
             <Text style={[styles.formulaBold, { color: theme.text }]}>{formatPhp(totals.netWorth, fmt)}</Text>
           </View>
         </View>
+      </BottomSheet>
+    );
+  }
+
+  // 1B. ALL WALLETS VERTICAL OVERVIEW SHEET (Progressive disclosure from Home deck)
+  if (modal.kind === 'all_wallets') {
+    const fmt = { hidden: preferences.hideBalances, showCentavos: preferences.showCentavos };
+    return (
+      <BottomSheet
+        visible
+        onClose={closeModal}
+        theme={theme}
+        icon={<Wallet size={19} color={theme.primary} />}
+        title={`All Wallets (${accounts.length})`}
+        subtitle="Tap any wallet to Top Up, Transfer, or Sync actual balance"
+        footer={
+          <Pressable
+            onPress={() => openModal({ kind: 'icon_creator', target: 'bank' })}
+            style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
+          >
+            <Text style={[styles.primaryBtnText, { color: theme.primaryOn }]}>+ Add Bank or Wallet</Text>
+          </Pressable>
+        }
+      >
+        {accounts.map((acc) => {
+          const isCard = acc.kind === 'credit_card';
+          return (
+            <Pressable
+              key={acc.id}
+              onPress={() => openModal({ kind: 'wallet', accountId: acc.id })}
+              style={[styles.radioRow, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}
+            >
+              <View style={styles.radioLeft}>
+                <ItemBadge
+                  iconKind={acc.iconKind}
+                  iconVal={acc.iconVal}
+                  colorHex={acc.colorHex}
+                  size={34}
+                />
+                <View>
+                  <Text style={[styles.radioTitle, { color: theme.text }]}>{acc.name}</Text>
+                  <Text style={[styles.switchSub, { color: theme.muted }]}>
+                    {isCard ? 'Credit / BNPL' : acc.kind === 'digital_bank' ? 'Digital Bank' : acc.kind === 'ewallet' ? 'E-Wallet' : 'Cash'}
+                  </Text>
+                </View>
+              </View>
+              <Text
+                style={[
+                  styles.radioVal,
+                  { color: isCard && acc.balanceCentavos > 0 ? theme.spend : theme.text },
+                ]}
+              >
+                {isCard && acc.balanceCentavos > 0 ? '-' : ''}
+                {formatPhp(acc.balanceCentavos, fmt)}
+              </Text>
+            </Pressable>
+          );
+        })}
       </BottomSheet>
     );
   }
@@ -1543,18 +1620,29 @@ export const BadyetModals: React.FC = () => {
           </View>
         </View>
 
-        <Pressable
-          onPress={async () => {
-            closeModal();
-            await clearSampleData();
-          }}
-          style={[styles.dangerBtn, { backgroundColor: theme.spendSoft, paddingVertical: 12 }]}
-        >
-          <Trash2 size={15} color={theme.spend} />
-          <Text style={[styles.dangerBtnText, { color: theme.spend }]}>
-            Clear Starter Sample Data
-          </Text>
-        </Pressable>
+        <View style={styles.twoCol}>
+          <Pressable
+            onPress={async () => {
+              closeModal();
+              await loadDemoData();
+            }}
+            style={[styles.ghostBtn, { flex: 1, backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}
+          >
+            <Text style={[styles.ghostBtnText, { color: theme.text }]}>Load Sample Data</Text>
+          </Pressable>
+          <Pressable
+            onPress={async () => {
+              closeModal();
+              await clearSampleData();
+            }}
+            style={[styles.dangerBtn, { flex: 1, backgroundColor: theme.spendSoft, paddingVertical: 12 }]}
+          >
+            <Trash2 size={15} color={theme.spend} />
+            <Text style={[styles.dangerBtnText, { color: theme.spend }]}>
+              Clean Slate (₱0)
+            </Text>
+          </Pressable>
+        </View>
       </BottomSheet>
     );
   }
