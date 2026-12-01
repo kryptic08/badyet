@@ -1,0 +1,19 @@
+<svg width="1024" height="1024" viewBox="0 0 108 108" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="fgCard" x1="28" y1="24" x2="78" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <!-- Back green card peeking inside safe zone -->
+  <rect x="30" y="29" width="46" height="20" rx="6.5" transform="rotate(-6 30 29)" fill="url(#fgCard)"/>
+  <!-- Soft drop lip -->
+  <rect x="26" y="40" width="56" height="39" rx="12" fill="#041236" fill-opacity="0.28"/>
+  <!-- Crisp white wallet body -->
+  <rect x="26" y="37" width="56" height="39" rx="12" fill="#FFFFFF"/>
+  <!-- Magnetic clasp -->
+  <rect x="62" y="50" width="21" height="13" rx="6.5" fill="#041236"/>
+  <circle cx="69.5" cy="56.5" r="3" fill="#FACC15"/>
+  <!-- Bold Philippine Peso ₱ glyph -->
+  <path d="M37.5 66.2V45.8H46.5C50.7 45.8 53.3 48.1 53.3 51.9C53.3 55.7 50.7 58 46.5 58H41.9V66.2H37.5ZM41.9 54.4H46.1C47.9 54.4 48.8 53.4 48.8 51.9C48.8 50.4 47.9 49.4 46.1 49.4H41.9V54.4ZM34.6 50H54.7V52.3H34.6V50ZM34.6 54H54.7V56.3H34.6V54Z" fill="#041236"/>
+</svg>

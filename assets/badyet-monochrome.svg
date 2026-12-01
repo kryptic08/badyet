@@ -1,0 +1,6 @@
+<svg width="1024" height="1024" viewBox="0 0 108 108" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Pure white monochrome vector for Android 13+ Material You themed icons -->
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M38 37C31.3726 37 26 42.3726 26 49V64C26 70.6274 31.3726 76 38 76H70C76.6274 76 82 70.6274 82 64V62.5H68.5C64.9101 62.5 62 59.5899 62 56C62 52.4101 64.9101 49.5 68.5 49.5H82V49C82 42.3726 76.6274 37 70 37H38ZM37.5 45.8H46.5C50.7 45.8 53.3 48.1 53.3 51.9C53.3 55.7 50.7 58 46.5 58H41.9V66.2H37.5V56.3H34.6V54H37.5V52.3H34.6V50H37.5V45.8ZM41.9 49.4V54.4H46.1C47.9 54.4 48.8 53.4 48.8 51.9C48.8 50.4 47.9 49.4 46.1 49.4H41.9Z" fill="#FFFFFF"/>
+  <circle cx="69.5" cy="56" r="3.4" fill="#FFFFFF"/>
+  <rect x="32" y="29" width="42" height="6" rx="3" transform="rotate(-5 32 29)" fill="#FFFFFF"/>
+</svg>
